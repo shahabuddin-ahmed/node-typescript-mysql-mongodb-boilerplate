@@ -1,6 +1,10 @@
 import { NextFunction, Request, Response } from "express";
 import { ERROR_CODES } from "../../constant/error";
-import { getIpAddress, getEndpoint, setRateLimitHeaders } from "../../utils/utility";
+import {
+    getIpAddress,
+    getEndpoint,
+    setRateLimitHeaders,
+} from "../../utils/utility";
 import { newRedisClient } from "../../infra/redis";
 import { TooManyRequestException } from "../exception/too-many-request-exception";
 
@@ -17,7 +21,7 @@ const defaultRateLimit: Record<string, RateLimitPolicy> = {
         throttlingInSec: 120,
     },
     "GET:/api/v1/search/hotel": {
-        limit: 2,
+        limit: 5,
         throttlingInSec: 120,
     },
     default: {
@@ -26,8 +30,74 @@ const defaultRateLimit: Record<string, RateLimitPolicy> = {
     },
 };
 
+const RATE_LIMIT_SCRIPT = `
+    local count = redis.call("INCR", KEYS[1])
+    redis.call("EXPIRE", KEYS[1], ARGV[1], "NX")
+    return {count, redis.call("TTL", KEYS[1])}
+`;
+
+function getRateLimitKey(userId: string | null, ipAddress: string): string {
+    return userId ? `user:${userId}` : `ip:${ipAddress}`;
+}
+
+async function verifyRateLimit(
+    rateLimitPolicy: RateLimitPolicy,
+    redisClient: RedisClientType,
+    endpoint: string,
+    rateLimitKey: string,
+) {
+    const { limit, throttlingInSec } = rateLimitPolicy;
+    const key = `rate-limit:${rateLimitKey}:${endpoint}`;
+
+    const [usedCount, resetInSec] = (await redisClient.eval(RATE_LIMIT_SCRIPT, {
+        keys: [key],
+        arguments: [throttlingInSec.toString()],
+    })) as [number, number];
+
+    return {
+        rateLimitExceeded: usedCount > limit,
+        remainingLimit: Math.max(limit - usedCount, 0),
+        resetInSec,
+    };
+}
+
 export const newRateLimit =
     () =>
     async (req: Request, res: Response, next: NextFunction): Promise<any> => {
-        
+        try {
+            const { id: userId } = req.user || { id: null };
+            const { clientIp: ipAddress } = getIpAddress(req);
+
+            const endpoint = getEndpoint(req);
+            const rateLimitKey = getRateLimitKey(userId, ipAddress);
+
+            const redisClient = await newRedisClient();
+
+            const rateLimit =
+                defaultRateLimit[endpoint] || defaultRateLimit.default;
+
+            const { rateLimitExceeded, remainingLimit, resetInSec } =
+                await verifyRateLimit(
+                    rateLimit,
+                    redisClient,
+                    endpoint,
+                    rateLimitKey,
+                );
+
+            setRateLimitHeaders(
+                res,
+                remainingLimit,
+                resetInSec,
+                rateLimitExceeded,
+            );
+
+            if (rateLimitExceeded) {
+                throw new TooManyRequestException(ERROR_CODES.E_RATE_LIMIT_EXCEEDED);
+            }
+
+            next();
+        } catch (err) {
+            console.error(err);
+            return next(err);
+        }
     };
