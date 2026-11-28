@@ -41,13 +41,13 @@ const config: Config = {
 	REDIS_PORT: Number(process.env.REDIS_PORT) || 6379,
 	ADMIN_API_KEY: process.env.ADMIN_API_KEY || "abcd1234",
 	SEQUELIZE: {
-		USERNAME: process.env.MYSQL_USER || "nirapod",
-		PASSWORD: process.env.MYSQL_PASSWORD || "nirapod",
-		MYSQL_DATABASE: process.env.MYSQL_DATABASE || "odin"
+		USERNAME: process.env.MYSQL_USER || "root",
+		PASSWORD: process.env.MYSQL_PASSWORD || "root",
+		MYSQL_DATABASE: process.env.MYSQL_DATABASE || "dawn"
 	},
 	SEQUELIZEOPTIONS: {
 		host: process.env.MYSQL_HOST || "0.0.0.0",
-		port: Number(process.env.MYSQL_PORT) || 3307,
+		port: Number(process.env.MYSQL_PORT) || 3306,
 		dialect: "mysql",
 		pool: {
 			max: 20,
