@@ -1,6 +1,6 @@
 import { NextFunction, Request, Response } from "express";
 import { ERROR_CODES } from "../../constant/error";
-import { getIpAddress } from "../../utils/utility";
+import { getIpAddress, getEndpoint, setRateLimitHeaders } from "../../utils/utility";
 import { newRedisClient } from "../../infra/redis";
 import { TooManyRequestException } from "../exception/too-many-request-exception";
 
@@ -13,11 +13,11 @@ interface RateLimitPolicy {
 
 const defaultRateLimit: Record<string, RateLimitPolicy> = {
     "GET:/api/v1/search/flight": {
-        limit: 20,
+        limit: 2,
         throttlingInSec: 120,
     },
     "GET:/api/v1/search/hotel": {
-        limit: 30,
+        limit: 2,
         throttlingInSec: 120,
     },
     default: {
@@ -31,23 +31,6 @@ const RATE_LIMIT_SCRIPT = `
     redis.call("EXPIRE", KEYS[1], ARGV[1], "NX")
     return {count, redis.call("TTL", KEYS[1])}
 `;
-
-function getEndpoint(req: Request): string {
-    const routePath =
-        typeof req.route?.path === "string" ? req.route.path : req.path;
-
-    const path =
-        `${req.baseUrl}${routePath}`.toLowerCase().replace(/\/+$/, "") || "/";
-
-    const method =
-        req.method === "HEAD" &&
-        req.route?.methods?.get &&
-        !req.route.methods.head
-            ? "GET"
-            : req.method.toUpperCase();
-
-    return `${method}:${path}`;
-}
 
 function getRateLimitKey(userId: string | null, ipAddress: string): string {
     return userId ? `user:${userId}` : `ip:${ipAddress}`;
@@ -72,20 +55,6 @@ async function verifyRateLimit(
         remainingLimit: Math.max(limit - usedCount, 0),
         resetInSec,
     };
-}
-
-function setRateLimitHeaders(
-    res: Response,
-    remainingLimit: number,
-    resetInSec: number,
-    rateLimitExceeded: boolean,
-): void {
-    res.set("Rate-Limit-Remaining", remainingLimit.toString());
-    res.set("Rate-Limit-Reset", resetInSec.toString());
-
-    if (rateLimitExceeded) {
-        res.set("Retry-After", Math.max(1, resetInSec).toString());
-    }
 }
 
 export const newRateLimit =
