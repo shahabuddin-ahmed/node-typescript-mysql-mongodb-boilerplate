@@ -1,5 +1,4 @@
 import express from "express";
-import bodyParser from "body-parser";
 import morgan from "morgan";
 import cors from "cors";
 import config from "./config/config";
@@ -12,8 +11,8 @@ import { globalErrorHandler } from "./web/middleware/global-error-handler";
 
 const app = express();
 
-app.use(bodyParser.json());
-app.use(bodyParser.urlencoded({ extended: true }));
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
 app.use(cors());
 
 (async () => {

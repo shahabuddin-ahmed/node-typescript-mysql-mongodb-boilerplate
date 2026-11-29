@@ -99,6 +99,21 @@ describe("POST /posts", () => {
         expect(await titlesOf({})).toEqual([]);
     });
 
+    it("rejects a request without a body", async () => {
+        const res = await request(app).post(POSTS);
+
+        expect(res.status).toBe(HttpStatus.BAD_REQUEST);
+        expect(res.body.errors).toEqual(['"title" is required', '"content" is required']);
+        expect(await titlesOf({})).toEqual([]);
+    });
+
+    it("rejects a body that is not sent as JSON", async () => {
+        const res = await request(app).post(POSTS).type("form").send({ title: "Title", content: "Body" });
+
+        expect(res.status).toBe(HttpStatus.BAD_REQUEST);
+        expect(await titlesOf({})).toEqual([]);
+    });
+
     it("rejects broken JSON", async () => {
         const res = await request(app).post(POSTS).set("Content-Type", "application/json").send('{"title":');
 
@@ -244,6 +259,12 @@ describe("PATCH /posts/:id", () => {
         await request(app).patch(`${POSTS}/${created.id}`).send(body).expect(HttpStatus.BAD_REQUEST);
     });
 
+    it("rejects a change without a body", async () => {
+        const created = await createPost();
+
+        await request(app).patch(`${POSTS}/${created.id}`).expect(HttpStatus.BAD_REQUEST);
+    });
+
     it("answers 404 for an unknown id", async () => {
         await request(app).patch(`${POSTS}/${MISSING_ID}`).send({ title: "x" }).expect(HttpStatus.NOT_FOUND);
     });
@@ -271,7 +292,11 @@ describe("the API as a whole", () => {
     it("answers 404 in its own format for an unknown endpoint", async () => {
         const res = await request(app).get(`${API_PREFIX}/nothing`).expect(HttpStatus.NOT_FOUND);
 
-        expect(res.body).toMatchObject({ code: ERROR_CODES.E_PAGE_NOT_FOUND, response: null });
+        expect(res.body).toMatchObject({
+            code: ERROR_CODES.E_PAGE_NOT_FOUND,
+            response: null,
+            errors: [`Cannot GET ${API_PREFIX}/nothing`],
+        });
     });
 
     it("sends security headers and a request id, keeping a safe one from the caller", async () => {

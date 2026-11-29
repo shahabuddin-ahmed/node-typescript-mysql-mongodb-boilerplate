@@ -20,6 +20,7 @@ Requests go **router → controller → service → repo → model**. Keep each 
 
 -   Errors: throw the exceptions in `src/web/exception` with a code from `ERROR_CODES`. Use try/catch only when the
     error leads to another action (a fallback, a retry), never just to log it.
+-   Express passes an error thrown in an `async` handler to the error handler, so routes need no wrapper.
 -   Validation is strict: a field the Joi schema does not list is rejected.
 -   A new setting goes in `src/config/config.ts` (checked with Joi at start-up), `.env.example` and the README.
 

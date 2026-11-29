@@ -109,6 +109,16 @@ describe("Controller", () => {
             expect(value).toMatchObject({ name: "Alice", extra: "allowed" });
         });
 
+        it("rejects a missing request body", async () => {
+            const schema = Joi.object({
+                name: Joi.string().required(),
+            });
+
+            await expect(
+                ctrl.validateRequest(schema, undefined)
+            ).rejects.toBeInstanceOf(BadRequestException);
+        });
+
         it("throws BadRequestException with aggregated Joi messages when invalid", async () => {
             const schema = Joi.object({
                 name: Joi.string().required(),

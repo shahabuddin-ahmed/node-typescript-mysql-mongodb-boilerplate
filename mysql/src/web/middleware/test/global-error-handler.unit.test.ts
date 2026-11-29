@@ -3,19 +3,15 @@ import request from "supertest";
 import { ERROR_CODES, errorMessages } from "../../../constant/error";
 import { HttpStatus } from "../../../constant/http";
 import { NotFoundException } from "../../exception/not-found-exception";
-import { asyncHandler } from "../async-handler";
 import { globalErrorHandler } from "../global-error-handler";
 
 const SECRET = "row value that must not leak";
 
 const answerTo = async (error: unknown) => {
     const app = express();
-    app.get(
-        "/",
-        asyncHandler(async () => {
-            throw error;
-        })
-    );
+    app.get("/", async () => {
+        throw error;
+    });
     app.use(globalErrorHandler);
     return request(app).get("/");
 };

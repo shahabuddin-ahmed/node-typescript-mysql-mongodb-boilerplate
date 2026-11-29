@@ -1,6 +1,6 @@
 # MySQL Backend API
 
-Express + TypeScript + MySQL 8 REST API boilerplate, with a Post CRUD that shows how every layer fits together.
+Express 5 + TypeScript + MySQL 8 REST API boilerplate, with a Post CRUD that shows how every layer fits together.
 
 ## Features
 
@@ -57,6 +57,8 @@ yarn db:migrate
 ```bash
 yarn dev
 ```
+
+To debug, `yarn debug` builds the API and starts it with the Node debugger on port 9229.
 
 ## API
 

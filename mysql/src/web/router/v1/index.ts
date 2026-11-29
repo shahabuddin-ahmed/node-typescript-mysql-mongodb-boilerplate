@@ -14,8 +14,10 @@ export const newV1Router = async ({ postController }: V1Controllers): Promise<Ro
     v1.use("/health", await newHealthRouter());
     v1.use("/posts", await newPostRouter(postController));
 
-    v1.use("*", (req) => {
-        throw new NotFoundException(ERROR_CODES.E_PAGE_NOT_FOUND, "", [`Cannot ${req.method} ${req.baseUrl}`]);
+    v1.use((req) => {
+        throw new NotFoundException(ERROR_CODES.E_PAGE_NOT_FOUND, "", [
+            `Cannot ${req.method} ${req.baseUrl}${req.path}`,
+        ]);
     });
 
     return v1;

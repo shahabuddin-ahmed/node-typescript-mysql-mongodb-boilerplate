@@ -38,7 +38,8 @@ export abstract class Controller {
 
     // Unknown fields are rejected, so a client can never set a column the schema does not list
     async validateRequest(schema: ObjectSchema, data: any): Promise<{ value?: any }> {
-        const { value, error } = schema.validate(data, { abortEarly: false, allowUnknown: false });
+        // Express leaves req.body undefined when no JSON was sent, and Joi would accept that
+        const { value, error } = schema.validate(data ?? {}, { abortEarly: false, allowUnknown: false });
 
         if (error) {
             const errorMessages = error.details.map((detail) => detail.message);

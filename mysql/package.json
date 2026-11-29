@@ -24,15 +24,14 @@
         "format": "prettier --write .",
         "format:check": "prettier --check .",
         "debug": "yarn build && yarn serve-debug",
-        "serve-debug": "nodemon --inspect dist/server.js"
+        "serve-debug": "node --enable-source-maps --inspect dist/server.js"
     },
     "author": "Shahabuddin Ahmed",
     "license": "MIT",
     "dependencies": {
-        "body-parser": "^1.20.9",
         "cors": "^2.8.5",
         "dotenv": "^16.4.5",
-        "express": "^4.22.3",
+        "express": "^5.3.0",
         "express-rate-limit": "^7.5.0",
         "helmet": "^8.1.0",
         "joi": "^17.13.9",
@@ -42,9 +41,8 @@
     },
     "devDependencies": {
         "@eslint/js": "^9.37.0",
-        "@types/body-parser": "^1.19.5",
         "@types/cors": "^2.8.17",
-        "@types/express": "^5.0.3",
+        "@types/express": "^5.0.6",
         "@types/jest": "^30.0.0",
         "@types/node": "^24",
         "@types/supertest": "^6.0.3",

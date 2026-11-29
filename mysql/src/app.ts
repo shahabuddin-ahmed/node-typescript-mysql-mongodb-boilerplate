@@ -1,5 +1,4 @@
 import express from "express";
-import bodyParser from "body-parser";
 import config from "./config/config";
 import { API_PREFIX, JSON_BODY_LIMIT } from "./constant/api";
 import { initializeDBConnection } from "./infra/db";
@@ -25,7 +24,7 @@ app.use(requestId);
 app.use(requestLogger);
 app.use(newCors(config.SECURITY.WEB_ORIGIN));
 app.use(API_PREFIX, newRateLimit(config.SECURITY.RATE_LIMIT_PER_MINUTE));
-app.use(bodyParser.json({ limit: JSON_BODY_LIMIT }));
+app.use(express.json({ limit: JSON_BODY_LIMIT }));
 
 // Resolves when every route is in place: wait for it before listening
 export const appReady: Promise<void> = (async () => {

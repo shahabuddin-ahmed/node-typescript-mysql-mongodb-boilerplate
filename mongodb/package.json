@@ -25,17 +25,15 @@
     "author": "Shahabuddin Ahmed",
     "license": "MIT",
     "dependencies": {
-        "body-parser": "^1.20.3",
-        "express": "^4.21.2",
+        "express": "^5.3.0",
         "joi": "^17.13.3",
         "mongodb": "^6.12.0",
         "morgan": "^1.10.0",
         "socket.io": "^4.8.1"
     },
     "devDependencies": {
-        "@types/body-parser": "^1.19.5",
         "@types/cors": "^2.8.19",
-        "@types/express": "^5.0.3",
+        "@types/express": "^5.0.6",
         "@types/jest": "^30.0.0",
         "@types/joi": "^17.2.3",
         "@types/mongodb": "^4.0.7",

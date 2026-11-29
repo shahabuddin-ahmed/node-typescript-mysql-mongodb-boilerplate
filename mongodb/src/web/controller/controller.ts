@@ -22,7 +22,8 @@ export abstract class Controller {
     }
 
     async validateRequest(schema: ObjectSchema, data: any): Promise<{ value?: any; }> {
-        const { value, error } = schema.validate(data, { abortEarly: false, allowUnknown: true });
+        // Express leaves req.body undefined when no body was parsed, and Joi would accept that
+        const { value, error } = schema.validate(data ?? {}, { abortEarly: false, allowUnknown: true });
     
         if (error) {
             const errorMessages = error.details.map((detail) => detail.message);

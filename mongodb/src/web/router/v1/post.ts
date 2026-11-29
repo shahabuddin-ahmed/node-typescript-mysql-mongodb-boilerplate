@@ -1,5 +1,4 @@
 import { Router } from "express";
-import { asyncHandler } from "../../middleware/async-hander";
 import { PostControllerInterface } from "../../controller/v1/post";
 
 export const newPostRouter = async (
@@ -7,11 +6,11 @@ export const newPostRouter = async (
 ): Promise<Router> => {
     const router = Router();
 
-    router.post("/", asyncHandler(postController.create));
-    router.get("/", asyncHandler(postController.list));
-    router.get("/:id", asyncHandler(postController.getById));
-    router.put("/:id", asyncHandler(postController.update));
-    router.delete("/:id", asyncHandler(postController.remove));
+    router.post("/", postController.create);
+    router.get("/", postController.list);
+    router.get("/:id", postController.getById);
+    router.put("/:id", postController.update);
+    router.delete("/:id", postController.remove);
 
     return router;
 };

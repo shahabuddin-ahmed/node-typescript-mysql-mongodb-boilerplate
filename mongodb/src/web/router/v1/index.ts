@@ -14,10 +14,11 @@ export const newV1Router = async ({
     v1.use("/health", await newHealthRouter());
     v1.use("/posts", await newPostRouter(postController));
 
-    v1.use("*", (_req, res) => {
-        console.log(`not_found_for_v1`, _req.method, _req.baseUrl);
+    v1.use((req) => {
+        const path = `${req.baseUrl}${req.path}`;
+        console.log(`not_found_for_v1`, req.method, path);
         throw new NotFoundException(ERROR_CODES.E_PAGE_NOT_FOUND, "", [
-            `Cannot ${_req.method} ${_req.baseUrl}`,
+            `Cannot ${req.method} ${path}`,
         ]);
     });
 
