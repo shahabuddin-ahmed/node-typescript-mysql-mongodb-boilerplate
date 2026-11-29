@@ -1,10 +1,6 @@
 import Joi from "joi";
 import { Controller, type ResponseType } from "../../controller";
-import {
-    ApiResponseMessages,
-    ERROR_CODES,
-    errorMessages,
-} from "../../../../constant/error";
+import { ApiResponseMessages, ERROR_CODES, errorMessages } from "../../../../constant/error";
 import { BadRequestException } from "../../../exception/bad-request-exception";
 
 class TestController extends Controller {}
@@ -89,24 +85,31 @@ describe("Controller", () => {
             const out = ctrl.sendResponse(payload, 500, res as any);
 
             expect(out.code).toBe(ERROR_CODES.E_INTERNAL_SERVER_ERROR);
-            expect(out.message).toBe(
-                errorMessages.E_INTERNAL_SERVER_ERROR.message
-            );
+            expect(out.message).toBe(errorMessages.E_INTERNAL_SERVER_ERROR.message);
             expect(out.response).toBeNull();
             expect(out.errors).toEqual(["undefined"]);
         });
     });
 
     describe("validateRequest", () => {
-        it("returns { value } when schema passes (allowUnknown true)", async () => {
+        it("returns { value } when schema passes", async () => {
             const schema = Joi.object({
                 name: Joi.string().min(1).required(),
             });
 
-            const input = { name: "Alice", extra: "allowed" };
-            const { value } = await ctrl.validateRequest(schema, input);
+            const { value } = await ctrl.validateRequest(schema, { name: "Alice" });
 
-            expect(value).toMatchObject({ name: "Alice", extra: "allowed" });
+            expect(value).toEqual({ name: "Alice" });
+        });
+
+        it("rejects fields the schema does not list", async () => {
+            const schema = Joi.object({
+                name: Joi.string().min(1).required(),
+            });
+
+            await expect(ctrl.validateRequest(schema, { name: "Alice", extra: "no" })).rejects.toBeInstanceOf(
+                BadRequestException
+            );
         });
 
         it("throws BadRequestException with aggregated Joi messages when invalid", async () => {
@@ -117,9 +120,7 @@ describe("Controller", () => {
 
             const input = {};
 
-            await expect(
-                ctrl.validateRequest(schema, input)
-            ).rejects.toBeInstanceOf(BadRequestException);
+            await expect(ctrl.validateRequest(schema, input)).rejects.toBeInstanceOf(BadRequestException);
 
             try {
                 await ctrl.validateRequest(schema, input);

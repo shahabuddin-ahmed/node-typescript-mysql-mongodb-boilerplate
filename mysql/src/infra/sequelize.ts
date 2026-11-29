@@ -1,26 +1,41 @@
 import { Sequelize } from "sequelize";
 import config from "../config/config";
-
+import { DATABASE_CHARSET, DATABASE_COLLATION } from "../constant/env";
 
 export class ConnectDB {
-    private static instance: Sequelize
+    private static instance: Sequelize;
+
     public static initialize(): Sequelize {
-        return new Sequelize(config.SEQUELIZE.MYSQL_DATABASE, config.SEQUELIZE.USERNAME, config.SEQUELIZE.PASSWORD,
+        return new Sequelize(
+            config.SEQUELIZE.MYSQL_DATABASE,
+            config.SEQUELIZE.MYSQL_USER,
+            config.SEQUELIZE.MYSQL_PASSWORD,
             config.SEQUELIZEOPTIONS
         );
     }
 
     public static getInstance(): Sequelize {
-        if(ConnectDB.instance) {
-            return this.instance;
+        if (!this.instance) {
+            this.instance = ConnectDB.initialize();
         }
-        this.instance = ConnectDB.initialize();
-        // Uncomment the line below if you want to sync the database on initialization
-        // this.instance.sync();
-        console.log(`Database synchronized and connected.`);
         return this.instance;
     }
 }
+
+export const createDatabaseIfMissing = async (): Promise<void> => {
+    const { MYSQL_DATABASE, MYSQL_USER, MYSQL_PASSWORD } = config.SEQUELIZE;
+    const server = new Sequelize("", MYSQL_USER, MYSQL_PASSWORD, {
+        ...config.SEQUELIZEOPTIONS,
+        pool: { max: 1, min: 0 },
+    });
+    try {
+        await server.query(
+            `CREATE DATABASE IF NOT EXISTS \`${MYSQL_DATABASE}\` CHARACTER SET ${DATABASE_CHARSET} COLLATE ${DATABASE_COLLATION}`
+        );
+    } finally {
+        await server.close();
+    }
+};
 
 const newSequelize = (): Sequelize => {
     return ConnectDB.getInstance();

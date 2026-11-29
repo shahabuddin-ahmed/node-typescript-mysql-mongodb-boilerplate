@@ -1,61 +1,73 @@
+import { Op, WhereOptions } from "sequelize";
 import Post, { PostInterface } from "../model/post";
+import { containsPattern } from "../utils/utility";
+
+export interface PostFilter {
+    search?: string;
+    published?: boolean;
+}
 
 export interface PostRepoInterface {
     create(post: PostInterface): Promise<PostInterface>;
     findById(id: number): Promise<PostInterface | null>;
-    list(offset: number, limit: number): Promise<PostInterface[]>;
-    update(id: number, update: Partial<PostInterface>): Promise<PostInterface | null>;
-    delete(id: number): Promise<boolean>;
-    count(): Promise<number>;
+    findByPublicId(publicId: string): Promise<PostInterface | null>;
+    list(filter: PostFilter, offset: number, limit: number): Promise<PostInterface[]>;
+    count(filter: PostFilter): Promise<number>;
+    update(id: number, update: Partial<PostInterface>): Promise<[number]>;
+    delete(id: number): Promise<number>;
 }
+
+const filterOf = ({ search, published }: PostFilter): WhereOptions<PostInterface> => {
+    const conditions: WhereOptions<PostInterface>[] = [];
+    if (published !== undefined) {
+        conditions.push({ published });
+    }
+    if (search) {
+        const pattern = containsPattern(search);
+        conditions.push({ [Op.or]: [{ title: { [Op.like]: pattern } }, { author: { [Op.like]: pattern } }] });
+    }
+    return { [Op.and]: conditions };
+};
 
 export class PostRepo implements PostRepoInterface {
     public async create(post: PostInterface): Promise<PostInterface> {
-        const created = await Post.create(post);
-        return created.get({ plain: true }) as PostInterface;
+        return Post.create(post);
     }
 
     public async findById(id: number): Promise<PostInterface | null> {
-        const post = await Post.findByPk(id);
-        return post ? (post.get({ plain: true }) as PostInterface) : null;
+        return Post.findByPk(id);
     }
 
-    public async list(offset: number, limit: number): Promise<PostInterface[]> {
-        const posts = await Post.findAll({
+    public async findByPublicId(publicId: string): Promise<PostInterface | null> {
+        return Post.findOne({ where: { publicId } });
+    }
+
+    public async list(filter: PostFilter, offset: number, limit: number): Promise<PostInterface[]> {
+        return Post.findAll({
+            where: filterOf(filter),
             offset,
             limit,
-            order: [["createdAt", "DESC"]],
+            order: [
+                ["createdAt", "DESC"],
+                ["id", "DESC"],
+            ],
         });
-        return posts.map((post) => post.get({ plain: true }) as PostInterface);
     }
 
-    public async update(
-        id: number,
-        update: Partial<PostInterface>
-    ): Promise<PostInterface | null> {
-        const post = await Post.findByPk(id);
-        if (!post) {
-            return null;
-        }
-
-        const payload = { ...update };
-        delete (payload as any).id;
-        const updated = await post.update(payload);
-        return updated.get({ plain: true }) as PostInterface;
+    public async count(filter: PostFilter): Promise<number> {
+        return Post.count({ where: filterOf(filter) });
     }
 
-    public async delete(id: number): Promise<boolean> {
-        const deleted = await Post.destroy({ where: { id } });
-        return deleted > 0;
+    public async update(id: number, update: Partial<PostInterface>): Promise<[number]> {
+        return Post.update(update, { where: { id } });
     }
 
-    public async count(): Promise<number> {
-        return Post.count();
+    public async delete(id: number): Promise<number> {
+        return Post.destroy({ where: { id } });
     }
 }
 
-export const newPostRepo = async (
-): Promise<PostRepoInterface> => {
+export const newPostRepo = async (): Promise<PostRepoInterface> => {
     return new PostRepo();
 };
 

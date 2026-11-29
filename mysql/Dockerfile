@@ -1,33 +1,32 @@
-# Step 1 : Builder image
+###############################################################################
+# Step 1 : Builder image (all packages, compiles TypeScript to dist/)
 #
-FROM node:22-alpine AS builder
+FROM node:24-alpine AS builder
 
-# Define working directory and copy source
 WORKDIR /home/node/app
 COPY . .
-# Install dependencies and build whatever you have to build
-# (babel, grunt, webpack, etc.)
-RUN yarn install && yarn run build
+RUN yarn install --frozen-lockfile && yarn run build
 
 ###############################################################################
-# Step 2 : Run image
+# Step 2 : Run image (production packages and compiled code only)
 #
-FROM node:22-alpine
+FROM node:24-alpine
 
-# Taking PORT from argument
-ARG PORT
+ARG PORT=3000
 
-ENV NODE_ENV production
+ENV NODE_ENV=production
 WORKDIR /home/node/app
 
-# Install deps for production only
-COPY --from=builder /home/node/app/package* /home/node/app/yarn.lock ./
-RUN yarn install && yarn cache clean --force
-# Copy builded source from the upper builder stage
-COPY --from=builder /home/node/app/dist .
+COPY --from=builder /home/node/app/package.json /home/node/app/yarn.lock ./
+RUN yarn install --production --frozen-lockfile && yarn cache clean
+COPY --from=builder /home/node/app/dist ./dist
 
-# Expose ports (for orchestrators and dynamic reverse proxies)
+# The app runs as the unprivileged "node" user
+USER node
+
 EXPOSE ${PORT}
 
-# Start the app
-CMD ["node", "server.js"]
+# Settings and secrets (MYSQL_*) are passed in at runtime, never built into the image.
+# Update the tables and default data, then start the API.
+# "exec" replaces the shell, so the stop signal reaches Node and it can close its connections.
+CMD ["sh", "-c", "yarn db:migrate:prod && yarn db:seed:prod && exec node dist/server.js"]
